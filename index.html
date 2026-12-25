@@ -10,14 +10,14 @@
 <script>
 /* ============================================================
    ✏️ 内容配置区：只改这里，不用碰下面的代码
-   没填的字段会显示为灰色的「待填写」
+   空资料自动隐藏
    ============================================================ */
 
 const SITE = {
   title: "+0",
   name: "+0",
   avatar: "🥨",                 // emoji，或图片路径，例如 "images/avatar.jpg"
-  bio: "",                      // 一句话介绍
+  bio: "记下游戏散场后、面包出炉时，还有绕远路遇见的小事。",                      // 一句话介绍
   about: [                      // 基本资料，想加就加一行
     { k: "名字", v: "+0" },
     { k: "所在城市", v: "" },
@@ -241,6 +241,10 @@ a.row:active{background:var(--fill)}
 @media (min-width:720px){.toast{bottom:28px}}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+:root{--bg:#fbf8ef;--label:#302b26;--tint:#994320;--secondary:#716456;--bar:#fbf8eff2;--surface:#fffcf6;--paper:#f6e8cf}
+@media(prefers-color-scheme:dark){:root{--bg:#1e1d1a;--label:#f4ecde;--secondary:#c2b4a0;--surface:#272522;--bar:#1e1d1af5;--tint:#ffad77;--paper:#392d24}}
+.hero,.prev{display:flex;align-items:center;justify-content:space-between;gap:12px}.hero{padding:18px 0 32px}.hero h1,.lead h2,.article h1,.row-title{font-family:Georgia,'Songti SC',SimSun,serif}.hero h1{font-size:clamp(28px,5vw,46px);margin:6px 0}.hero p,.lead p{line-height:1.8;font-size:15px;color:var(--secondary)}small,#shuffle,footer,#size{font:13px/1.8 monospace;color:var(--tint)}#shuffle{flex:none;transform:rotate(4deg)}#shuffle svg{display:block;width:clamp(86px,20vw,132px);transition:transform .25s}#shuffle:hover svg{transform:rotate(14deg)}.lead{display:block;padding:clamp(20px,5vw,36px);background:var(--paper);border-radius:3px 26px 3px 3px;border-left:4px solid var(--tint)}.lead h2{color:var(--label);font-size:clamp(22px,4vw,31px);margin:12px 0 6px}.lead b{display:block;font-size:14px;margin-top:22px}.prev,footer{margin-top:34px;padding:14px 0;border-bottom:1px solid var(--separator);font-size:15px}.journal .row{padding:18px 0;border-bottom:1px solid var(--separator)}.journal .row:after{display:none}.row:hover .row-title,.lead:hover h2{text-decoration:underline;text-underline-offset:5px}.row-title small{font-size:11px}.article .prose{font-size:18px;line-height:1.95;overflow-wrap:anywhere}.article .prose.big{font-size:22px}#size{float:right;min-height:44px}.article h1{clear:both}.tabbar a{font-size:14px}.page{animation:enter .2s ease-out}@keyframes enter{from{opacity:.55;transform:translateY(4px)}}
 </style>
 </head>
 <body>
@@ -302,8 +306,7 @@ function toast(msg){
 function getLocal(){ try { return JSON.parse(localStorage.getItem(LS)) || []; } catch { return []; } }
 function setLocal(arr){ try { localStorage.setItem(LS, JSON.stringify(arr)); return true; } catch { return false; } }
 function allPosts(){
-  const local = getLocal().map(p => ({ ...p, _local: true }));
-  return [...local, ...POSTS].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  return [...POSTS].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 }
 
 /* ---------- shared pieces ---------- */
@@ -311,7 +314,7 @@ function rowHTML(p){
   const sub = `${esc(p.category)} · ${esc(plain(p.content).slice(0, 60))}`;
   return `<a class="row" href="#post-${esc(p.id)}">
     <div class="row-main">
-      <div class="row-title">${esc(p.title)}${p._local ? '<span class="badge">草稿</span>' : ''}</div>
+      <div class="row-title">${esc(p.title)}${p.demo?' <small>样稿</small>':''}${p._local ? '<span class="badge">草稿</span>' : ''}</div>
       <div class="row-sub">${sub}</div>
     </div>
     <div class="row-date">${esc(fmtDate(p.date))}</div>
@@ -328,23 +331,12 @@ function setActiveTab(v){
 
 /* ---------- views ---------- */
 function viewHome(){
-  const latest = allPosts().slice(0, 3);
-  app.innerHTML = `
-  <div class="page">
-    <header class="profile">
-      <div class="avatar">${avatarHTML(SITE.avatar)}</div>
-      <div>
-        <h1>${esc(SITE.name)}</h1>
-        <p>${SITE.bio ? esc(SITE.bio) : '<span class="placeholder">一句话介绍，待填写</span>'}</p>
-      </div>
-    </header>
-
-    <h2 class="section-h">最近日记</h2>
-    ${latest.length
-      ? `<div class="group">${latest.map(rowHTML).join('')}</div>
-         <div class="group"><a class="btn-row" href="#posts">查看全部日记</a></div>`
-      : `<div class="group"><div class="empty">还没有日记</div></div>`}
-  </div>`;
+ const [p,...rest]=allPosts();
+ app.innerHTML=`<div class="page journal"><header class="hero"><div><small>PLUS ZERO &nbsp; / &nbsp; 生活随笔</small><h1>何+0 的日记</h1><p>${esc(SITE.bio)}</p></div>
+ <button id="shuffle" aria-label="${rest.length?'随机读一篇':'读日记'}"><svg viewBox="0 0 140 110" aria-hidden="true"><g transform="rotate(-12 70 55)" stroke-linecap="round" fill="none"><path id="twist" d="M32 88C62 76 88 20 106 26C137 36 116 87 74 88C28 89 3 44 26 27C48 10 78 76 109 87" /><use href="#twist" stroke="#542b1a" stroke-width="21"/><use href="#twist" stroke="#e68236" stroke-width="16"/><path d="M25 36l3 -2M45 37l2 3M33 71l3 2M74 88h4M98 36l2 -3M113 55l-2 4M65 59l2 3" stroke="#ffefce" stroke-width="4"/></g></svg>${rest.length?'随机翻一篇':'读日记'} ↗</button></header>
+ ${p?`<a class="lead" href="#post-${esc(p.id)}"><small>最新一篇　/　${esc(p.category)}　·　${esc(fmtDate(p.date))}${p.demo?'　样稿':''}</small><h2>${esc(p.title)}</h2><p>${esc(p.content.split('\n')[0].slice(0,80))}</p><b>开始阅读　→</b></a>`:''}
+ <div class="prev"><strong>${rest.length?'往期日记':'日记归档'}</strong><a href="#posts">全部 ${rest.length+(p?1:0)} 篇 ↗</a></div>${rest.slice(0,4).map(rowHTML).join('')}</div>`;
+ $('#shuffle').onclick=()=>{const pool=rest.length?rest:[p];if(p)location.hash='post-'+pool[Math.floor(Math.random()*pool.length)].id;else toast('还没有日记')};
 }
 
 function segHTML(){
@@ -380,31 +372,33 @@ function viewPosts(){
 }
 
 function viewPost(id){
-  const p = allPosts().find(x => x.id === id);
+  const p = [...allPosts(),...getLocal().map(p=>({...p,_local:true}))].find(x => x.id === id);
   if (!p){
     app.innerHTML = `<div class="page"><a class="back" href="#posts">${BACK}日记</a><div class="empty">找不到这篇日记</div></div>`;
     return;
   }
-  const c = cat(p.category);
+  const c = cat(p.category), pool=allPosts().filter(x=>x.id!==p.id), next=pool.find(x=>x.category===p.category)||pool.find(x=>x.date<p.date)||pool[0];
+  document.title=p.title+' · '+SITE.title;
   app.innerHTML = `
   <div class="page article">
     <a class="back" href="#posts">${BACK}日记</a>
-    <div class="article-cover" style="--c:${c.color}">${esc(p.cover || c.icon)}</div>
+    <button id="size" aria-pressed="false">大字阅读</button>
     <h1>${esc(p.title)}</h1>
     <div class="meta">
       <span class="pill" style="color:${c.color};background:transparent;padding:0">${c.icon} ${esc(p.category)}</span>
       <span>${esc(fmtDate(p.date))}</span>
       ${p._local ? '<span class="badge" style="margin:0">草稿</span>' : ''}
     </div>
-    <div class="prose">${md(p.content)}</div>
+    <div class="prose">${md(p.content)}</div><footer>${p.demo?'排版样稿 · 非作者原文<br>':''}${next&&!p._local?`<a href="#post-${esc(next.id)}">接着读　${esc(next.title)} →</a>`:p._local?'<a href="#write">返回写作</a>':'<a href="#posts">全部日记 →</a>'}</footer>
     ${p._local ? `<div class="group" style="margin-top:28px"><button class="danger" id="del">删除这篇草稿</button></div>` : ''}
   </div>`;
+  $('#size').onclick=e=>{const big=$('.prose').classList.toggle('big');e.target.setAttribute('aria-pressed',big);e.target.textContent=big?'标准字号':'大字阅读'};
   const del = $('#del');
   if (del) del.onclick = () => {
     if (del.dataset.sure){
       setLocal(getLocal().filter(x => x.id !== p.id));
       toast('已删除');
-      location.hash = 'posts';
+      location.hash = 'write';
     } else {
       del.dataset.sure = 1; del.textContent = '再点一次确认删除';
     }
@@ -412,7 +406,7 @@ function viewPost(id){
 }
 
 function viewAbout(){
-  const rows = SITE.about.map(r =>
+  const rows = SITE.about.filter(r=>r.v).map(r =>
     `<div class="row kv"><span class="k">${esc(r.k)}</span><span class="v">${val(r.v)}</span></div>`).join('');
   const links = SITE.links.length
     ? `<h2 class="section-h">链接</h2><div class="group">${SITE.links.map(l =>
@@ -425,7 +419,7 @@ function viewAbout(){
       <div class="avatar" style="width:60px;height:60px;font-size:32px">${avatarHTML(SITE.avatar)}</div>
       <div><h1 style="font-size:22px">${esc(SITE.name)}</h1></div>
     </div>
-    <h2 class="section-h">基本资料</h2>
+    <h2 class="section-h">${esc(SITE.bio)}</h2>
     <div class="group">${rows}</div>
     ${links}
   </div>`;
@@ -464,6 +458,7 @@ function viewWrite(){
     <div class="group" style="padding:16px"><div class="article" id="pv"></div></div>
   </div>`;
 
+  if(getLocal().length) app.firstElementChild.insertAdjacentHTML('beforeend','<h2 class="section-h">仅此浏览器可见</h2>'+getLocal().map(p=>rowHTML({...p,_local:true})).join(''));
   const f = $('#f'), pv = $('#pv');
   const data = () => {
     const o = Object.fromEntries(new FormData(f));
@@ -510,6 +505,7 @@ function viewWrite(){
 
 /* ---------- router ---------- */
 function route(){
+  document.title=SITE.title;
   const h = location.hash.slice(1) || 'home';
   if (h.startsWith('post-')){ setActiveTab('posts'); viewPost(h.slice(5)); }
   else if (h === 'posts'){ setActiveTab('posts'); viewPosts(); }
